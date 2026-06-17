@@ -1,117 +1,94 @@
 \subsection{基于 ART 的等效慢度场自适应校准}
 
-在曲面金属蒙皮导波监测中，实际路径声时不仅受材料群速度影响，还会受到曲率、传感器耦合、系统触发延迟、边界约束和局部装配状态等因素影响。若在成像过程中直接采用全局固定波速，路径声时误差会被传递至椭圆定位和 TOF 约束计算中，从而造成概率图散焦或峰值偏移。为降低传播参数失配对成像结果的影响，本文基于健康基线声时数据，引入代数重建技术（Algebraic Reconstruction Technique, ART）对监测区域进行等效慢度场自适应校准。
+曲面蒙皮中的导波声时受曲面几何、传感器耦合和系统延迟等因素共同影响。若采用全局固定波速，路径声时误差会传递至椭圆概率核和 TOF 约束中，导致成像峰值偏移或概率图散焦。为此，本文利用健康基线直达波飞行时间，通过代数重建技术（Algebraic Reconstruction Technique, ART）校准路径尺度等效慢度场。需要说明的是，该慢度场并不表示材料真实局部波速，而是用于补偿路径传播与测试系统引起的表观声时偏差。
 
-需要说明的是，本文反演得到的慢度场不直接等同于材料真实局部波速分布，而是综合反映路径传播、几何展开和测试系统误差的等效传播参数。该慢度场仅用于后续路径声时校准、散射附加时间计算和 TOF 概率图构造，不作为损伤识别图像直接输出。
+将曲面蒙皮沿曲率方向展开后，在展开平面内建立粗尺度校准网格。由于本文 $6\times6$ 收发阵列仅提供 $N_p=36$ 条有效路径，若直接在 $1\text{ mm}\times1\text{ mm}$ 成像网格上反演慢度场会导致严重欠定。因此，ART 仅在宏观校准网格上进行，所得等效慢度再插值映射至成像网格。设第 $i$ 条路径在第 $j$ 个校准单元内的截距长度为 $w_{ij}$，第 $j$ 个单元的等效慢度为 $s_j$，健康状态下第 $i$ 条路径的直达波飞行时间为 $t_i^0$，则有
+\begin{equation}
+t_i^0 = \sum_{j=1}^{n} w_{ij} s_j + \varepsilon_i, \quad i=1,2,\ldots,N_p,
+\end{equation}
+或写为矩阵形式
+\begin{equation}
+\mathbf{t}^0 = \mathbf{W}\mathbf{s} + \boldsymbol{\varepsilon},
+\end{equation}
+其中，$\mathbf{W}$ 为路径—网格截距矩阵，$\mathbf{s}$ 为待估等效慢度向量，$\boldsymbol{\varepsilon}$ 表示测量噪声和模型近似误差。
 
-将曲面蒙皮沿曲率方向展开后，在展开平面内建立宏观校准网格。考虑到本文采用 $6\times6$ 收发阵列，共获得 $N_p=36$ 条有效传播路径，若直接在 $1\text{ mm}\times1\text{ mm}$ 成像网格上反演慢度场，将导致未知量远多于观测量，反演系统严重欠定。因此，慢度反演仅在较粗的宏观网格上进行，得到的等效慢度再通过插值映射到成像网格。设宏观校准网格数为 $n$，第 $i$ 条路径在第 $j$ 个网格内的截距长度为 $w_{ij}$，第 $j$ 个网格的等效慢度为 $s_j$，健康状态下第 $i$ 条路径的直达波飞行时间为 $t_i^0$，则路径声时方程可写为
+以频散分析得到的等效群速度 $v_0$ 为初值，令 $s_j^{(0)}=1/v_0$。第 $k$ 次迭代中，按 Kaczmarz 形式更新慢度向量：
 \begin{equation}
-t_i^0 = \sum_{j=1}^{n} w_{ij} s_j + \varepsilon_i, \quad i=1,2,\ldots,N_p
+s_j^{(k+1)} = \mathcal{P}_{[s_{\min},s_{\max}]}\!\left\{ s_j^{(k)} + \lambda \left[\frac{t_i^0 - \sum_{l} w_{il} s_l^{(k)}}{\sum_{l} w_{il}^2 + \epsilon_0}\right] w_{ij} \right\},
 \end{equation}
-其中，$\varepsilon_i$ 表示测量噪声、系统延迟残差和模型近似误差。写成矩阵形式为
+其中，$\lambda$ 为松弛因子，$\epsilon_0$ 为防止分母为零的小常数，$\mathcal{P}_{[s_{\min},s_{\max}]}\{\cdot\}$ 为物理范围投影算子，且 $s_{\min}=1/v_{\max}$，$s_{\max}=1/v_{\min}$。为抑制异常路径引起的局部振荡，每轮迭代后对宏观慢度场施加邻域弱平滑：
 \begin{equation}
-\mathbf{t}^0 = \mathbf{W}\mathbf{s} + \boldsymbol{\varepsilon}
+s_j \leftarrow (1-\mu_s)s_j + \mu_s \,\mathrm{mean}\!\left\{s_l \mid l\in\mathcal{N}(j)\right\}.
 \end{equation}
-其中，$\mathbf{W}$ 为路径-网格截距矩阵，$\mathbf{s}$ 为待估计的等效慢度向量。
-
-为提高病态路径矩阵条件下的反演稳定性，本文采用带物理约束的 ART 迭代求解慢度向量。以频散曲线对应的等效群速度 $v_0$ 作为初始速度，初始慢度取为
-\begin{equation}
-s_j^{(0)} = 1/v_0 .
-\end{equation}
-第 $k$ 次迭代中，针对第 $i$ 条路径的 Kaczmarz 更新为
-\begin{equation}
-s_j^{(k+1)} = \mathcal{P}_{[s_{\min},s_{\max}]}\!\left\{ s_j^{(k)} + \lambda \frac{t_i^0 - \sum_{l=1}^{n} w_{il} s_l^{(k)}}{\sum_{l=1}^{n} w_{il}^2 + \epsilon_0} w_{ij} \right\}
-\end{equation}
-其中，$\lambda$ 为松弛因子，$\epsilon_0$ 为防止分母为零的小常数，$\mathcal{P}_{[s_{\min},s_{\max}]}\{\cdot\}$ 表示慢度物理范围投影。慢度上下限由合理速度范围确定：
-\begin{equation}
-s_{\min} = 1/v_{\max}, \qquad s_{\max} = 1/v_{\min} .
-\end{equation}
-
-为抑制少量异常路径导致的局部振荡，每轮路径更新后可对宏观慢度场进行弱平滑处理：
-\begin{equation}
-s_j \leftarrow (1-\mu_s)s_j + \mu_s \,\mathrm{mean}\!\left\{s_l \mid l\in\mathcal{N}(j)\right\}
-\end{equation}
-其中，$\mathcal{N}(j)$ 为第 $j$ 个网格的相邻网格集合，$\mu_s$ 为平滑系数。该处理仅用于提高等效慢度场的空间连续性，不改变 ART 声时匹配的基本约束。
 
 迭代收敛性由归一化声时残差评价：
 \begin{equation}
-r^{(k)} = \frac{\|\mathbf{t}^0 - \mathbf{W}\mathbf{s}^{(k)}\|_2}{\|\mathbf{t}^0\|_2} .
+r^{(k)}=\frac{\|\mathbf{t}^0 - \mathbf{W}\mathbf{s}^{(k)}\|_2}{\|\mathbf{t}^0\|_2}.
 \end{equation}
-当相邻两轮残差变化满足
-\begin{equation}
-\left|r^{(k)} - r^{(k-1)}\right| < \delta_r
-\end{equation}
-或迭代次数达到上限 $K_{\max}$ 时停止计算。为避免过度反演，本文同时检查路径矩阵 $\mathbf{W}$ 的有效秩和条件数。当 $\mathbf{W}$ 秩不足或条件数过大时，仅将 ART 结果解释为路径尺度等效声时校准，而不进行精细二维局部波速分布解释。实际计算中，宏观校准网格应明显粗于 $1\text{ mm}\times1\text{ mm}$ 成像网格，并保证有效观测路径数 $N_p$ 不低于待估慢度单元数的同一量级；$v_{\min}$ 和 $v_{\max}$ 可由健康路径表观速度的低、高分位数或频散预测速度的允许偏差范围确定；$\lambda$、$\mu_s$、$\delta_r$ 和 $K_{\max}$ 通过健康重复采集数据上的声时残差收敛曲线选取。本文后续实验采用 $K_{\max}=15$ 作为迭代上限，并以残差变化趋于平稳作为停止依据。
+当 $\left|r^{(k)} - r^{(k-1)}\right| < \delta_r$ 或迭代次数达到 $K_{\max}$ 时停止。若路径矩阵 $\mathbf{W}$ 秩不足或条件数过大，则 ART 结果仅解释为路径尺度等效声时校准，不作精细二维波速分布解释。实际计算中，校准网格应明显粗于成像网格；$v_{\min}$、$v_{\max}$ 可由健康路径表观速度分位数或频散预测速度范围确定；$\lambda$、$\mu_s$、$\delta_r$ 和 $K_{\max}$ 由健康重复采集数据的残差收敛曲线选取。
 
-完成慢度校准后，任意两点 $a$ 和 $b$ 之间的传播时间由校准慢度场沿曲面测地线路径积分得到：
+完成校准后，任意两点 $a$ 和 $b$ 之间的传播时间由慢度场沿展开面测地线路径积分得到：
 \begin{equation}
-T(a,b) = \int_{\Gamma(a,b)} s(x,z)\,dl .
+T(a,b)=\int_{\Gamma(a,b)} s(x,z)\,dl \approx \sum_{j=1}^{n} w_j(a,b)\, s_j.
 \end{equation}
-离散形式可写为
-\begin{equation}
-T(a,b) \approx \sum_{j=1}^{n} w_j(a,b)\, s_j
-\end{equation}
-其中，$\Gamma(a,b)$ 为两点之间的展开面测地线路径，$w_j(a,b)$ 为该路径在第 $j$ 个宏观网格内的截距长度。该传播时间用于后续直达路径概率核、散射附加飞行时间和 TOF 约束概率图计算。
+该传播时间用于后续直达波时间窗确定、散射附加飞行时间计算和 TOF 约束概率图构造。由于 ART 校准仅使用健康基线直达波信息，因此不会把损伤散射响应引入传播参数估计，可避免传播校准与损伤识别之间的特征混淆。
 
-通过上述 ART 校准，固定波速假设下的路径声时偏差被转换为可补偿的等效慢度修正项，从而降低曲面几何、耦合差异和系统误差对损伤成像峰值位置的影响。由于该过程仅使用健康基线直达波信息，因此不会将损伤状态下的散射响应引入慢度反演，避免了损伤特征与传播参数校准之间的相互混淆。
+\subsection{基于直达波损伤敏感强度的路径分类与 TOF 散射约束}
 
-\subsection{基于直达波损伤敏感强度的路径分类与 TOF 散射约束补偿}
+为提高稀疏传感路径下的成像稳定性，本文根据直达波窗口内的损伤响应强度将收发路径划分为强敏感路径、邻近散射路径和无效路径。强敏感路径主要反映损伤对直达波的调制，邻近散射路径虽然直达波变化较弱，但其散射窗内可能包含有效损伤回波，因此引入 TOF 约束进行补偿。
 
-为提高不同收发路径对损伤成像的贡献效率，本文根据直达波窗口内的损伤响应强度对路径进行分类，并对直达波响应较弱但存在散射回波的路径引入 TOF 约束补偿。
+设第 $k$ 条路径的健康基线信号和当前状态信号分别为 $u_k^0(t)$ 与 $u_k^1(t)$。根据 ART 校准后的基线飞行时间 $T_k^0$ 确定直达波时间窗 $\Omega_k^d$，并在该窗口内计算相关损伤指数 $I_k^c$ 和能量衰减指数 $I_k^e$：
+\begin{equation}
+I_k^c = 1 - \frac{\left|\int_{\Omega_k^d}\left[u_k^0(t)-\bar{u}_k^0\right]\left[u_k^1(t)-\bar{u}_k^1\right]dt\right|}{\sqrt{\int_{\Omega_k^d}\left[u_k^0(t)-\bar{u}_k^0\right]^2dt}\sqrt{\int_{\Omega_k^d}\left[u_k^1(t)-\bar{u}_k^1\right]^2dt}+\epsilon_c},
+\end{equation}
+\begin{equation}
+I_k^e = \max\left[0,\frac{E_k^0-E_k^1}{E_k^0+\epsilon_c}\right], \quad E_k^r=\int_{\Omega_k^d}\left[u_k^r(t)\right]^2dt,\ r=0,1 .
+\end{equation}
+综合得到直达波损伤敏感强度：
+\begin{equation}
+I_k^d=\omega_c I_k^c+\omega_e I_k^e, \quad \omega_c+\omega_e=1 .
+\end{equation}
+为削弱路径耦合差异和传播距离差异的影响，利用健康重复采集数据对 $I_k^d$ 标准化：
+\begin{equation}
+\beta_k = \frac{I_k^d-\mu_{I,k}^0}{\sigma_{I,k}^0+\epsilon_c}.
+\end{equation}
+其中，$\mu_{I,k}^0$ 和 $\sigma_{I,k}^0$ 分别为健康重复采集下第 $k$ 条路径损伤敏感强度的均值和标准差。当 $\beta_k\geq\tau_\beta$ 时，该路径判定为强敏感路径；当 $\beta_k<\tau_\beta$ 且散射窗内存在有效包络峰值时，该路径判定为邻近散射路径；否则视为无效路径。阈值 $\tau_\beta$ 和散射包络阈值均由健康重复采集噪声统计确定。
 
-设第 $k$ 条路径的健康基线信号和当前状态信号分别为 $u_k^0(t)$ 与 $u_k^1(t)$。根据 ART 校准后的基线飞行时间 $T_k^0$ 确定直达波时间窗 $\Omega_k^d$，并在该窗口内计算相关损伤指数
-\begin{equation}
-I_k^c = 1 - \frac{\left|\int_{\Omega_k^d}\left[u_k^0(t)-\bar{u}_k^0\right]\left[u_k^1(t)-\bar{u}_k^1\right]dt\right|}{\sqrt{\int_{\Omega_k^d}\left[u_k^0(t)-\bar{u}_k^0\right]^2dt}\sqrt{\int_{\Omega_k^d}\left[u_k^1(t)-\bar{u}_k^1\right]^2dt}+\epsilon_c}.
-\end{equation}
-同时定义直达波能量衰减指数
-\begin{equation}
-I_k^e = \max\left[0,\frac{E_k^0-E_k^1}{E_k^0+\epsilon_c}\right], \qquad E_k^r=\int_{\Omega_k^d}\left[u_k^r(t)\right]^2dt,\ r=0,1 .
-\end{equation}
-路径直达波损伤敏感强度定义为
-\begin{equation}
-I_k^d=\omega_c I_k^c+\omega_e I_k^e, \qquad \omega_c+\omega_e=1 .
-\end{equation}
-为消除路径耦合和传播距离差异的影响，利用健康重复采集数据对 $I_k^d$ 进行标准化处理：
-\begin{equation}
-\beta_k = \frac{I_k^d-\mu_{I,k}^0}{\sigma_{I,k}^0+\epsilon_c},
-\end{equation}
-其中，$\mu_{I,k}^0$ 和 $\sigma_{I,k}^0$ 分别为健康重复采集下第 $k$ 条路径损伤敏感强度的均值和标准差。当 $\beta_k\geq\tau_\beta$ 时，该路径判定为强敏感路径；当 $\beta_k<\tau_\beta$ 且散射时间窗内存在有效散射包络时，该路径判定为邻近散射路径。阈值 $\tau_\beta$ 由健康重复采集数据的高分位数或 $3\sigma$ 准则确定。有效散射包络可由健康差信号噪声统计给出，例如要求散射窗内包络峰值高于健康噪声均值加三倍标准差，或满足预设包络信噪比阈值。
-
-对于任意像素点 $(x,y)$，基于 ART 校准慢度场计算其对应的理论散射附加飞行时间：
+对于任意像素点 $(x,y)$，基于 ART 校准慢度场计算该点相对于第 $k$ 条收发路径的理论散射附加飞行时间：
 \begin{equation}
 \Delta T_k(x,y)=T(T_k,(x,y))+T((x,y),R_k)-T(T_k,R_k),
 \end{equation}
-其中，$T_k$ 和 $R_k$ 分别为第 $k$ 条路径的发射端和接收端，$T(\cdot,\cdot)$ 表示沿曲面测地线积分得到的传播时间。
+其中，$T_k$ 和 $R_k$ 分别为发射端和接收端，$T(\cdot,\cdot)$ 表示沿展开面测地线路径积分得到的传播时间。
 
 对于强敏感路径，单路径损伤概率定义为
 \begin{equation}
-P_k(x,y)=\tilde{I}_k^d\exp\left[-\frac{\Delta T_k(x,y)}{\eta_d}\right], \qquad \beta_k\geq\tau_\beta ,
+P_k(x,y)=\tilde{I}_k^d\exp\left[-\frac{\Delta T_k(x,y)}{\eta_d}\right], \quad \beta_k\geq\tau_\beta ,
 \end{equation}
-其中，$\tilde{I}_k^d\in[0,1]$ 为归一化后的直达波损伤敏感强度，$\eta_d$ 为直达路径概率核宽度参数。
+其中，$\tilde{I}_k^d\in[0,1]$ 为归一化直达波损伤敏感强度，$\eta_d$ 为概率核宽度参数。该形式使靠近收发直线路径、附加飞行时间较小的像素获得较高权重。
 
-对于邻近散射路径，构造差信号
+对于邻近散射路径，先构造差信号
 \begin{equation}
 s_k(t)=u_k^1(t)-u_k^0(t),
 \end{equation}
-并在散射时间窗 $\Omega_k^s$ 内提取包络峰值时刻 $t_k^s$，得到观测散射附加飞行时间
+并在散射窗 $\Omega_k^s$ 内提取包络峰值时刻 $t_k^s$，得到观测散射附加飞行时间
 \begin{equation}
 \Delta T_k^s=t_k^s-T_k^0 .
 \end{equation}
 其 TOF 散射约束概率定义为
 \begin{equation}
-P_k(x,y)=W_{N,k}\tilde{I}_k^s\exp\left[-\frac{\left|\Delta T_k(x,y)-\Delta T_k^s\right|}{\eta_s}\right], \qquad \beta_k<\tau_\beta ,
+P_k(x,y)=W_{N,k}\tilde{I}_k^s\exp\left[-\frac{\left|\Delta T_k(x,y)-\Delta T_k^s\right|}{\eta_s}\right], \quad \beta_k<\tau_\beta ,
 \end{equation}
-其中，$\tilde{I}_k^s\in[0,1]$ 为归一化后的散射损伤强度，$\eta_s$ 为散射时间容许宽度。补偿权重取为
+其中，$\tilde{I}_k^s\in[0,1]$ 为归一化散射强度，$\eta_s$ 为时间容许宽度。补偿权重为
 \begin{equation}
 W_{N,k}=\min\left[W_{\max},1+\alpha\frac{(\tau_\beta-\beta_k)^+}{\tau_\beta+\epsilon_c}\right],
 \end{equation}
-其中，$(\cdot)^+$ 表示取非负部分，$\alpha$ 为补偿增益系数，$W_{\max}$ 为权重上限。若路径既不满足强敏感判据，也未检测到有效散射包络，则令 $P_k(x,y)=0$。所有路径概率经归一化叠加后形成 TOF 约束损伤概率图，并作为后续多特征证据融合的输入。
+其中，$\alpha$ 为补偿增益，$W_{\max}$ 为权重上限，用于避免弱路径被过度放大。所有有效路径概率归一化叠加后形成 TOF 约束损伤概率图，并作为后续多特征证据融合的输入。
 
-\subsection{基于信息熵的多特征 Dempster-Shafer 证据融合}
+\subsection{多特征 D-S 证据融合}
 
-单一信号特征在多路径反射和边界回波干扰下容易出现判别失真。例如，SDC 对波形整体畸变较敏感，但难以区分损伤散射与边界反射；TOF 对空间位置约束更直接，但在弱散射路径上容易受到包络峰值提取误差影响。为降低单特征成像的不确定性，本文构建基于 Dempster-Shafer (D-S) 证据理论的像素级多特征融合模型。
+为降低单一特征成像的不确定性，本文将 SDC 与 TOF 特征转化为像素级证据，并采用改进 Dempster-Shafer（D-S）证据理论进行融合。SDC 对波形畸变较敏感，但易受边界反射和多径干扰影响；TOF 具有更明确的空间约束能力，但在弱散射路径中容易受到峰值提取误差影响。因此，两类特征具有互补性。
 
-设识别框架为 $\Theta=\{D,H\}$，其中 $D$ 表示有损伤，$H$ 表示无损伤。对 SDC、TOF 两类特征分别进行 Min-Max 归一化，得到像素级特征证据 $v_q(x,y)\in[0,1]$，$q\in\{\mathrm{SDC},\mathrm{TOF}\}$。为保留弱信号和冲突信号中的不确定性，引入不确定质量系数 $\mu_q$，并将基本概率分配（BPA）定义为
+设识别框架为 $\Theta=\{D,H\}$，其中 $D$ 表示损伤假设，$H$ 表示背景或非损伤假设。对 SDC 和 TOF 特征图进行归一化，得到 $v_q(x,y)\in[0,1]$，$q\in\{\mathrm{SDC},\mathrm{TOF}\}$。引入不确定质量系数 $\mu_q$，定义基本概率分配：
 \begin{equation}
 \begin{aligned}
 m_q(D) &= (1-\mu_q)v_q(x,y),\\
@@ -119,37 +96,16 @@ m_q(H) &= (1-\mu_q)\left[1-v_q(x,y)\right],\\
 m_q(\Theta) &= \mu_q .
 \end{aligned}
 \end{equation}
-其中 $\mu_q$ 可由该特征在健康重复采集中的变异系数或经验噪声水平给出。相比直接令 $m(D)=v$、$m(H)=1-v$，该定义允许证据对无法可靠判断的像素保留未知质量，避免把噪声峰值强行解释为损伤或健康。
-
-在融合权重分配上，引入香农信息熵评估每类证据的确定性：
+其中，$\mu_q$ 由健康重复采集中的特征波动或噪声水平确定。为衡量证据确定性，计算香农信息熵
 \begin{equation}
-H = -\sum_{A \subseteq \Theta} m(A) \ln m(A)
+H_q=-\sum_{A\subseteq\Theta}m_q(A)\ln m_q(A),
 \end{equation}
 并令
 \begin{equation}
-\omega_q=\frac{1/(H_q+\epsilon_H)}{\sum_r 1/(H_r+\epsilon_H)},
+\omega_q=\frac{1/(H_q+\epsilon_H)}{\sum_r 1/(H_r+\epsilon_H)}.
 \end{equation}
-其中 $\epsilon_H$ 为防止分母为零的小常数。信息熵越小，说明该特征概率质量越集中，其融合权重越大。为处理 SDC 与 TOF 在局部像素上的冲突，采用 Hellinger 距离计算两类 BPA 的差异：
-\begin{equation}
-d_{\mathrm{H}}(m_1,m_2)=\frac{1}{\sqrt{2}}\left[\sum_{A\subseteq\Theta}\left(\sqrt{m_1(A)}-\sqrt{m_2(A)}\right)^2\right]^{1/2}.
-\end{equation}
-当 $d_{\mathrm{H}}$ 超过冲突阈值 $\tau_H$ 时，对低权重证据进行折扣：
-\begin{equation}
-\begin{aligned}
-\widetilde{m}_q(A)&=\gamma_q m_q(A),\quad A\ne \Theta,\\
-\widetilde{m}_q(\Theta)&=1-\gamma_q+\gamma_q m_q(\Theta).
-\end{aligned}
-\end{equation}
-其中 $0<\gamma_q\le1$ 为折扣系数。本文取 $\tau_H=0.5$ 作为强冲突判据，并在第 IV 节通过实验数据验证该设置对成像稳定性的影响。折扣后的证据代入 Dempster 正交和规则逐像素合成：
-\begin{equation}
-(m_1 \oplus m_2)(A) = \frac{1}{1-K} \sum_{B \cap C = A} m_1(B) m_2(C)
-\end{equation}
-其中
-\begin{equation}
-K=\sum_{B\cap C=\emptyset}m_1(B)m_2(C)
-\end{equation}
-为冲突归一化因子。最终损伤概率图取合成后对命题 $D$ 的支持度：
+熵值越小，证据越集中，对应权重越大。为处理 SDC 与 TOF 的局部冲突，采用 Hellinger 距离 $d_{\mathrm{H}}(m_1,m_2)$ 衡量两类 BPA 的差异。当 $d_{\mathrm{H}}>\tau_H$ 时，对低权重证据进行折扣，并将折扣质量转移至不确定集 $\Theta$，以避免冲突证据被过度放大。最终，折扣后的 SDC 与 TOF 证据通过 Dempster 规则逐像素融合，得到最终损伤概率图：
 \begin{equation}
 P_{\mathrm{final}}(x,y)=m_{\mathrm{SDC}\oplus\mathrm{TOF}}(D).
 \end{equation}
-该决策级融合过程使 SDC 的波形畸变敏感性与 TOF 的空间约束能力互补，同时通过不确定质量和冲突折扣降低局部伪影对最终成像峰值的影响。
+该方法在保留多特征互补信息的同时，通过不确定质量和冲突折扣抑制局部伪影，提高成像稳定性。

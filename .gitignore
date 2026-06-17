@@ -1,0 +1,29 @@
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+texput.log
+debug.log
+
+# PDF outputs (keep main paper PDF only)
+*.pdf
+!bare_jrnl_new_sample4.pdf
+
+# Office exports
+*.docx
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~

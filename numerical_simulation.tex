@@ -1,0 +1,129 @@
+\section{数值模拟}
+
+\subsection{有限元模型分析}
+
+为了深入揭示超声导波在复杂大曲率半径几何构型中的传播机理及其与微小缺陷的瞬态相互作用规律，本研究参考了管壳结构导波检测的成熟数值模拟范式，采用 Abaqus 有限元仿真软件构建了三维曲面壳体计算模型。针对所研究的大曲率半径飞机金属蒙皮，铝合金材料参数见表~\ref{tab:num_al_material}，曲面板主要尺寸见表~\ref{tab:num_panel_size}。
+
+\begin{table}[!htbp]
+\centering
+\caption{铝合金材料参数}
+\label{tab:num_al_material}
+\small
+\setlength{\tabcolsep}{6pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}ccc@{}}
+\toprule
+弹性模量$E$\,(GPa) & 泊松比$\nu$\,(--) & 密度$\rho$\,(kg/m$^3$) \\
+\midrule
+70 & 0.33 & 2700 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{曲面板尺寸参数}
+\label{tab:num_panel_size}
+\small
+\setlength{\tabcolsep}{6pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}cccc@{}}
+\toprule
+长度$L$\,(mm) & 宽度$W$\,(mm) & 厚度$h$\,(mm) & 曲率半径$R$\,(mm) \\
+\midrule
+600 & 600 & 3 & 2000 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+在有限元建模过程中，为全面对比分析损伤对波场演化的影响，分别建立了结构完整无缺的健康状态模型与引入局域几何非连续性的损伤状态模型。在损伤模型中，于监测区域中心通过移除局部网格节点的方式，引入直径为 $5\text{ mm}$ 的圆柱形盲孔以等效局部腐蚀坑，同时构建长度为 $5\text{ mm}$ 的贯穿型界面以模拟早期疲劳裂纹。需要说明的是，数值模拟中的损伤尺寸主要用于放大散射机理并验证算法链路，其目的并非与后续实验损伤尺寸逐一对应。超声信号的激励与拾取机制通过在模型表面对称分布的节点集合予以实现，以此近似真实压电陶瓷传感器（PZT）在结构表面的机电耦合效应。收发节点在板面的布置与实验平台相同：监测区域两侧各 $N=6$ 个节点，列间距 $L=400\text{ mm}$，共 $6\times6=36$ 条收发路径，如图~\ref{fig:sensor_layout} 所示。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{images/sensor_layout_curved_panel.png}
+\caption{传感器布局示意图}
+\label{fig:sensor_layout}
+\end{figure}
+
+为了在结构中激发出面外位移占主导地位的低频导波响应，激励载荷被设定为沿蒙皮径向施加的瞬态集中力。载荷施加于与 PZT 位置对应的表面节点集，接收信号提取相同节点集的径向位移响应。激励信号采用中心频率 $f_c$ 为 $100\text{ kHz}$ 的五周期汉宁窗（Hanning window）调制正弦波束，其时域解析表达式为：
+\begin{equation}
+A(t)=
+\begin{cases}
+\dfrac{F_0}{2}\left[1-\cos\left(\dfrac{2\pi f_c t}{N_c}\right)\right]\sin(2\pi f_c t), & 0\le t\le N_c/f_c,\\
+0, & \text{otherwise},
+\end{cases}
+\end{equation}
+式中，$F_0$ 代表用于调节激励强度的幅值系数，$N_c$ 为调制波包的周期数（本仿真中取 $N_c=5$）。
+
+\begin{figure}[!htbp]
+\centering
+\begin{minipage}{0.48\linewidth}\centering
+\includegraphics[width=\linewidth]{images/ch4/image1.png}\\\small (a) 时域
+\end{minipage}\hfill
+\begin{minipage}{0.48\linewidth}\centering
+\includegraphics[width=\linewidth]{images/ch4/image2.png}\\\small (b) 包络
+\end{minipage}
+\caption{激励信号时域与包络：（a）时域；（b）包络。}
+\label{fig:num_excitation}
+\end{figure}
+
+为确保高频瞬态波场在显式动力学（Explicit Dynamics）求解过程中的计算精度与数值收敛性，必须对空间离散尺度与时间积分步长施加物理约束。整个曲面蒙皮模型采用带有减缩积分算法的八节点线性六面体单元（C3D8R）进行网格划分，全局网格尺寸控制为 $1\times 1\times 1\text{ mm}$。这一网格尺度小于目标监测频率下主导导波支路中心波长的十分之一，有助于降低数值频散。分析步长被设定为 $1\times 10^{-7}\text{ s}$，总仿真运算时间配置为 $5\times 10^{-4}\text{ s}$。曲面板外边界采用自由边界条件，以保留实际有限尺寸蒙皮中的边界反射；后续信号分析通过直达波和散射窗选取降低边界回波对特征提取的影响。仿真过程中未使用质量缩放，输出变量为表面节点径向位移时间序列，并用于后续健康/损伤信号差分、TOF 提取和概率成像。
+
+\subsection{仿真结果分析}
+
+通过提取并可视化 Abaqus 显式求解器输出的时空位移场，可分析导波在大曲率金属蒙皮中的传播特征。波束激发初期，波前能量近似沿曲面扩展；随传播距离增加，曲面几何和有限边界使波前相位出现轻微起伏，并产生局部能量重分配。对穿经损伤区域的声学路径，入射波在孔边缘发生绕射与反射，前向透射波包能量衰减，波形展宽；而对偏离损伤中心的路径，主要表现为绕射引起的相位延迟和弱散射响应。这种波场受损伤调制的非均匀分布与缺陷散射的基本规律一致。
+
+\begin{figure}[!htbp]
+\centering
+\begin{minipage}{0.48\linewidth}\centering
+\includegraphics[width=\linewidth]{images/ch4/image3.png}\\\small (a) $t=25\,\mu\text{s}$
+\end{minipage}\hfill
+\begin{minipage}{0.48\linewidth}\centering
+\includegraphics[width=\linewidth]{images/ch4/image4.png}\\\small (b) $t=50\,\mu\text{s}$
+\end{minipage}
+
+\vspace{0.6em}
+
+\begin{minipage}{0.48\linewidth}\centering
+\includegraphics[width=\linewidth]{images/ch4/image5.png}\\\small (c) $t=100\,\mu\text{s}$
+\end{minipage}\hfill
+\begin{minipage}{0.48\linewidth}\centering
+\includegraphics[width=\linewidth]{images/ch4/image6.png}\\\small (d) $t=125\,\mu\text{s}$
+\end{minipage}
+\caption{曲面板波场位移分布：（a）$t=25\,\mu\text{s}$；（b）$t=50\,\mu\text{s}$；（c）$t=100\,\mu\text{s}$；（d）$t=125\,\mu\text{s}$。}
+\label{fig:num_wavefield}
+\end{figure}
+
+进一步提取阵列传感节点上的表面位移响应时间序列，通过定量对比分析对应路径下的健康基线信号 $H_n(t)$ 与当前损伤信号 $D_n(t)$，为后续的高阶重构算法提供了底层的数据依据。将两组不同状态下的时域波形进行相减，即可精准剥离出纯粹由损伤物理边界诱发的次级散射信号 $S_n(t)$，其数学逻辑定义为
+\begin{equation}
+S_n(t) = H_n(t) - D_n(t).
+\end{equation}
+对仿真提取的散射数据集进行分析表明，在直达波包的有效时间窗口内，健康信号与损伤信号的波峰位置呈现出可观测的走时偏移（即 TOF 差异）。同时，通过提取信号包络能量比值或相关性指数（$C_{\mathrm{DI}}$）可以发现，贯穿损伤所在路径的能量衰减与波形失配更为明显；偏离损伤中心的路径则表现为较弱的散射包络峰值。上述现象为第 II 节中基于直达波损伤敏感强度和散射 TOF 约束的路径分类提供了数值依据。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{images/ch4/image7.png}\\[0.35em]
+{\normalsize （a）健康与损伤信号对比}\\[0.75em]
+\includegraphics[width=\linewidth]{images/ch4/image8.png}\\[0.35em]
+{\normalsize （b）差信号 $S_n(t)$}
+\caption{路径接收信号对比：（a）健康与损伤时域波形；（b）差信号 $S_n(t)$。}
+\label{fig:num_signal_diff}
+\end{figure}
+
+然而，数值仿真也表明传统单一特征存在局限性。尽管靠近损伤的中心路径能够提取到较强的信号变异量，但在传感器网络路径覆盖较稀疏的区域，弱损伤特征容易与曲面边界回波及次级散射混叠，此时单纯依赖幅值能量或互相关阈值可能产生定位偏差。数值时域结果验证了在曲面蒙皮结构中同时提取 TOF 与相关性特征的可行性，也说明引入 ART 等效慢度场校准和 D-S 多特征融合具有必要性。图~\ref{fig:num_imaging_compare} 给出了数值仿真条件下各路径 CDI 及 RAPID 与本文方法的成像对比。由图可见，传统 RAPID 图像在路径交叉区域存在较宽的高概率带，而本文方法的主峰更集中于预设损伤邻域，说明多特征约束有助于提高成像聚焦性。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{images/rapid_cdi_channels.png}\\[0.35em]
+{\small (a) CDI：各通道 RAPID 损伤指数（$1-\rho$）分布}\\[0.75em]
+\begin{minipage}{0.48\linewidth}\centering
+\includegraphics[width=\linewidth]{images/ch4/image9.png}\\\small (b) 传统 RAPID
+\end{minipage}\hfill
+\begin{minipage}{0.48\linewidth}\centering
+\includegraphics[width=\linewidth]{images/ch4/image10.png}\\\small (c) 本文方法
+\end{minipage}
+\caption{数值仿真损伤定位成像对比：（a）各通道 RAPID 损伤指数（CDI）分布；（b）传统 RAPID；（c）本文方法。}
+\label{fig:num_imaging_compare}
+\end{figure}

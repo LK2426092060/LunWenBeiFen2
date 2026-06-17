@@ -1,0 +1,32 @@
+\section{背景与方法}
+
+本章围绕曲面板导波传播的理论基础与损伤成像算法框架展开。针对曲率半径 $2000\text{ mm}$、厚度 $3\text{ mm}$ 的 2024-T3 铝合金曲面板，首先从频散特性与测地线路径近似两方面建立声时校准与损伤成像的物理依据，进而阐述集成局部慢度场盲估、路径自适应分类和多特征证据融合的导波损伤成像方法。
+
+\subsection{频散特性分析}
+
+对大曲率薄壁曲面板，可将其局部传播近似为圆柱壳中的导波问题，并通过数值求解获得不同模态下的相速度与群速度频散关系。图~\ref{fig:lamb_dispersion_circumferential} 给出了周向 Lamb 型波的频散结果，图~\ref{fig:l_mode_dispersion} 给出了纵向 $L$ 模态的频散结果。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{images/lamb_dispersion_circumferential.png}
+\caption{周向 Lamb 频散曲线：（a）相速度；（b）群速度}
+\label{fig:lamb_dispersion_circumferential}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{images/l_mode_dispersion.png}
+\caption{纵向模态（$L$ 模态）频散曲线：（a）群速度；（b）相速度}
+\label{fig:l_mode_dispersion}
+\end{figure}
+
+由图~\ref{fig:lamb_dispersion_circumferential} 与图~\ref{fig:l_mode_dispersion} 可见，在 $100\text{ kHz}$ 附近周向 Lamb 波与纵向 $L$ 模态的群速度较为接近，可为后续等效群速度 $v_0$ 的选取提供参考。需要说明的是，本文仿真与实验中主要关注传感节点处面外响应占优的低频导波支路，并不将不同曲面模态严格等同；上述频散分析仅用于确定工作频率和 ART 初始慢度。该频段对应的面外振动主导支路对表面微小缺陷和穿透性裂纹较为敏感，且更利于损伤散射与边界反射在时域上分离，因此本文选取 $100\text{ kHz}$ 作为激励频率。
+
+\subsection{曲面测地线近似与路径长度计算}
+
+为在后续声时反演中显式考虑曲面几何，将蒙皮在曲率方向近似为半径为 $R$ 的圆柱面，并采用展开平面上的欧氏距离近似曲面测地线路径。设曲面上两点分别为 $P_1(r=R,\theta_1,z_1)$、$P_2(r=R,\theta_2,z_2)$，其中 $z$ 为圆柱轴向坐标，$R\theta$ 为曲面展开后的弧长坐标，则其测地线长度可写为：
+\begin{equation}
+\label{eq:geodesic}
+L_{g}=\sqrt{(z_{2}-z_{1})^{2}+(R(\theta_{2}-\theta_{1}))^{2}}
+\end{equation}
+该近似在大径厚比（$R/h \gg 1$）、曲率变化缓慢且传感器近似贴附于同一圆柱面时成立。对本文结构而言，$R/h \approx 667$，因此曲面传播可近似映射为展开平面中的二维路径计算，从而为后续 ART 慢度反演与成像定位提供几何基础。

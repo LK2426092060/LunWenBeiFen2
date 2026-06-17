@@ -1,0 +1,36 @@
+---
+description: 每次 Git 上传前为论文版本打标签
+alwaysApply: true
+---
+
+# Git 版本标签规范
+
+在本项目执行 Git 提交并推送到远程之前，必须创建一个描述性版本标签。
+
+## 工作流程
+
+1. 完成代码/论文修改并 `git add`
+2. **在 `git commit` 之前或之后、`git push` 之前**，创建附注标签：
+   ```powershell
+   E:\Git\cmd\git.exe tag -a v0.x-简短说明 -m "与 commit 一致的说明"
+   ```
+3. 推送代码与标签：
+   ```powershell
+   E:\Git\cmd\git.exe push origin master
+   E:\Git\cmd\git.exe push origin v0.x-简短说明
+   ```
+   或一次性：`E:\Git\cmd\git.exe push origin master --tags`
+
+## 标签命名
+
+- 格式：`v主版本.次版本-简短中文说明`
+- 示例：`v0.1-模板迁移`、`v0.2-方法节修订`、`v0.3-数值模拟更新`
+- 标签说明应与 commit message 含义一致，便于在 GitHub Tags 页面区分论文版本
+
+## Git 路径
+
+本项目 Git 可执行文件位于：`E:\Git\cmd\git.exe`
+
+## 远程仓库
+
+- https://github.com/LK2426092060/LunWenBeiFen2.git
